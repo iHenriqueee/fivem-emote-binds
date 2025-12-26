@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de Binds - FiveM</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+
+    body {
+      margin: 0;
+      background: #0f0f0f;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #00ff9c;
+    }
+
+    .form {
+      background: #151515;
+      padding: 20px;
+      border-radius: 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 25px;
+    }
+
+    input, button {
+      padding: 12px;
+      border-radius: 6px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+    }
+
+    input {
+      background: #222;
+      color: #fff;
+    }
+
+    button {
+      background: #00ff9c;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover { opacity: 0.85; }
+
+    .binds { display: grid; gap: 15px; }
+
+    .card {
+      background: #181818;
+      border-radius: 8px;
+      padding: 15px;
+      border-left: 4px solid #00ff9c;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      background: #00ff9c;
+      color: #000;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    textarea {
+      width: 100%;
+      background: #0f0f0f;
+      color: #00ff9c;
+      border: none;
+      border-radius: 6px;
+      padding: 10px;
+      resize: none;
+      min-height: 110px;
+      font-family: monospace;
+    }
+
+    .copy-btn {
+      margin-top: 10px;
+      width: 100%;
+      background: #222;
+      color: #00ff9c;
+      border: 1px solid #00ff9c;
+    }
+
+    .copy-btn:hover {
+      background: #00ff9c;
+      color: #000;
+    }
+
+    @media (max-width: 600px) {
+      .form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gerador de Binds - FiveM</h1>
+
+    <div class="form">
+      <input type="text" id="key" placeholder="Tecla (ex: F1, G, K)" />
+      <input type="text" id="emote" placeholder="Nome do emote (ex: dance)" />
+      <button onclick="gerarBind()">Gerar Bind</button>
+    </div>
+
+    <div class="binds" id="binds"></div>
+  </div>
+
+  <script>
+    const bindsContainer = document.getElementById('binds');
+    let binds = JSON.parse(localStorage.getItem('fivem_binds')) || [];
+
+    function salvarLocal() {
+      localStorage.setItem('fivem_binds', JSON.stringify(binds));
+    }
+
+    function renderBinds() {
+      bindsContainer.innerHTML = '';
+      binds.forEach((bind, index) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        card.innerHTML = `
+          <div class="card-header">
+            <div><strong>Emote:</strong> ${bind.emote}</div>
+            <div class="badge">${bind.key}</div>
+          </div>
+          <textarea readonly>${bind.code}</textarea>
+          <button class="copy-btn">Copiar Código</button>
+        `;
+
+        card.querySelector('.copy-btn').addEventListener('click', () => {
+          const textarea = card.querySelector('textarea');
+          textarea.select();
+          document.execCommand('copy');
+          alert('Código copiado!');
+        });
+
+        bindsContainer.prepend(card);
+      });
+    }
+
+    function gerarBind() {
+      const key = document.getElementById('key').value.trim();
+      const emote = document.getElementById('emote').value.trim();
+
+      if (!key || !emote) {
+        alert('Preencha a tecla e o nome do emote!');
+        return;
+      }
+
+      const code = `RegisterCommand("emote_${emote}", function()\n    ExecuteCommand("e ${emote}")\nend)\nRegisterKeyMapping("emote_${emote}", "Emote ${emote}", "keyboard", "${key}")`;
+
+      binds.push({ key, emote, code });
+      salvarLocal();
+      renderBinds();
+
+      document.getElementById('key').value = '';
+      document.getElementById('emote').value = '';
+    }
+
+    renderBinds();
+  </script>
+</body>
+</html>
